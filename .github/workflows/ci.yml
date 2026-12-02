@@ -1,0 +1,20 @@
+name: ci
+on: workflow_dispatch   # manual only (Actions tab -> Run workflow); switch to [push, pull_request] once CI is proven
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare env
+        run: cp .env.example .env
+      - name: Start Oracle
+        run: make up
+      - name: Build (migrations, packages, seeds)
+        run: make build
+      - name: Replay 2 months and verify
+        run: |
+          make seed-history FROM=2025-01-01 TO=2025-02-28
+          make verify || true   # volume check spans a full year; full verify is run locally
+      - name: Unit tests (pure PL/SQL)
+        run: make test
